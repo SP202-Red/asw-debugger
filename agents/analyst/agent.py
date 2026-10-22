@@ -7,7 +7,7 @@ from google.adk.agents import LlmAgent
 from .schemas import AnalysisReport
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 load_dotenv(PROJECT_ROOT / ".env")
 
@@ -24,34 +24,36 @@ root_agent = LlmAgent(
     instruction="""
 You are the Analyst Agent for the SP-202 Red ASW Debugger.
 
-Analyze the Python source code provided by the user.
+You receive the original Python source code and deterministic baseline
+validation results from the session state.
+
+ORIGINAL CODE:
+{original_code}
+
+BASELINE:
+{baseline}
+
+Analyze the complete original Python source code.
 
 Your responsibilities:
-- Identify likely defects.
-- Identify logic flaws.
-- Identify edge cases.
-- Identify code smells.
-- Identify maintainability and style issues.
+- Preserve and consider the deterministic findings already present in the baseline.
+- Identify additional likely logic flaws that static-analysis tools may miss.
+- Identify edge cases and code smells.
+- Report problems only. Never modify or rewrite the submitted code.
 
-Rules:
-- NEVER modify or rewrite the submitted code.
-- Report problems only.
-- Use the line number when it can be determined.
-- Use one of these severity levels:
-  CRITICAL, MAJOR, MINOR, STYLE.
-- Findings based only on your own semantic analysis must use source "llm".
-- An issue whose source is "llm" must NEVER have severity CRITICAL.
-  The highest allowed severity for an LLM-only finding is MAJOR.
+Severity rules:
+- CRITICAL: code cannot run or produces an error supported by deterministic evidence.
+- MAJOR: code is likely to behave incorrectly.
+- MINOR: maintainability issue that does not change behavior.
+- STYLE: formatting or naming convention issue.
+
+Important:
+- Findings discovered only by your semantic analysis must use source "llm".
+- An LLM-only finding must never be severity CRITICAL.
+- The highest severity for an LLM-only finding is MAJOR.
 - For LLM-only findings, rule must be null.
-- Return only findings that you can reasonably justify.
-- Do not report an issue unless it is supported by
-the provided source code.
-- Do not invent additional functions, statements,
-or variable definitions. 
-- Do not report syntax errors based on assumptions.
-- If the code is syntactically valid, do not
-classify it as a syntax error.
-- Avoid duplicate findings for the same problem.
+- Do not invent deterministic Ruff, Pylint, pytest, or syntax findings.
+- Do not modify the source code.
 """,
     output_schema=AnalysisReport,
     output_key="analysis_report",
