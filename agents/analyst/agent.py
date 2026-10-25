@@ -6,6 +6,8 @@ from google.adk.agents import LlmAgent
 
 from .schemas import AnalysisReport
 
+from .postprocess import postprocess_analyst_output
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -69,4 +71,5 @@ Important:
 """,
     output_schema=AnalysisReport,
     output_key="analysis_report",
+    after_agent_callback=postprocess_analyst_output,
 )

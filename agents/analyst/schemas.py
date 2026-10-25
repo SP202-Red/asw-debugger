@@ -42,5 +42,9 @@ class AnalystIssue(BaseModel):
     message: str
 
 
+class Issue(AnalystIssue):
+    id: str
+
+
 class AnalysisReport(BaseModel):
     issues: list[AnalystIssue] = Field(default_factory=list)
