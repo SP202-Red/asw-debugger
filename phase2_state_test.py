@@ -11,18 +11,30 @@ APP_NAME = "asw_debugger"
 USER_ID = "aiya_test"
 
 
-ORIGINAL_CODE = """
-def calculate_total(items):
+ORIGINAL_CODE = """def calculate_total(items):
     total = 0
 
     for i in range(len(items) + 1):
-        total += items[i]
+        totl += items[i]
 
     return total
 """
 
 
-MOCK_BASELINE = {"syntax_ok": True, "findings": []}
+MOCK_BASELINE = {
+    "syntax_ok": True,
+    "findings": [
+        {
+            "line": 5,
+            "symbol": "totl",
+            "severity": "CRITICAL",
+            "category": "name",
+            "source": "ruff",
+            "rule": "F821",
+            "message": "Undefined name `totl`",
+        }
+    ],
+}
 
 
 async def main():

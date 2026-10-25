@@ -33,6 +33,18 @@ ORIGINAL CODE:
 BASELINE:
 {baseline}
 
+The baseline contains findings produced by deterministic tools such as
+syntax checking, Ruff, Pylint, and pytest.
+
+You MUST include the relevant deterministic findings from the baseline
+in your final issues list.
+
+Do not change their source or rule code.
+Do not reclassify a deterministic finding as an LLM finding.
+
+Then add any additional semantic issues you identify that are not
+already represented by the baseline.
+
 Analyze the complete original Python source code.
 
 Your responsibilities:
