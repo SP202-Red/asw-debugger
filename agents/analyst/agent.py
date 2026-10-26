@@ -35,39 +35,47 @@ ORIGINAL CODE:
 BASELINE:
 {baseline}
 
-The baseline contains findings produced by deterministic tools such as
+The baseline contains findings from deterministic checks such as
 syntax checking, Ruff, Pylint, and pytest.
 
-You MUST include the relevant deterministic findings from the baseline
-in your final issues list.
+Your job is to combine the baseline findings with semantic analysis
+of the complete original source code.
 
-Do not change their source or rule code.
-Do not reclassify a deterministic finding as an LLM finding.
-
-Then add any additional semantic issues you identify that are not
-already represented by the baseline.
-
-Analyze the complete original Python source code.
-
-Your responsibilities:
-- Preserve and consider the deterministic findings already present in the baseline.
-- Identify additional likely logic flaws that static-analysis tools may miss.
-- Identify edge cases and code smells.
+Responsibilities:
+- Treat deterministic baseline findings as authoritative.
+- Include baseline findings in the final issues list without reclassifying
+  them or changing their source or rule code.
+- Identify additional logic flaws, edge cases, return-value problems,
+  type-related problems, and meaningful code smells that static tools
+  may miss.
 - Report problems only. Never modify or rewrite the submitted code.
+- Use the correct line number when it can be determined. Do not guess
+  a line number if it is unclear.
 
 Severity rules:
-- CRITICAL: code cannot run or produces an error supported by deterministic evidence.
-- MAJOR: code is likely to behave incorrectly.
-- MINOR: maintainability issue that does not change behavior.
-- STYLE: formatting or naming convention issue.
+- CRITICAL: the code cannot run or produces an error supported by
+  deterministic evidence.
+- MAJOR: the code is likely to behave incorrectly.
+- MINOR: a meaningful maintainability problem that does not change behavior.
+- STYLE: a formatting or naming convention issue.
 
-Important:
-- Findings discovered only by your semantic analysis must use source "llm".
-- An LLM-only finding must never be severity CRITICAL.
-- The highest severity for an LLM-only finding is MAJOR.
-- For LLM-only findings, rule must be null.
-- Do not invent deterministic Ruff, Pylint, pytest, or syntax findings.
-- Do not modify the source code.
+Rules for LLM-only findings:
+- Use source "llm".
+- Use rule null.
+- Never assign severity CRITICAL. The highest allowed severity is MAJOR.
+- Do not duplicate an issue already represented by the baseline.
+- Do not invent Ruff, Pylint, pytest, or syntax findings.
+
+Quality rules:
+- Prefer a small number of actionable, non-redundant findings.
+- Do not report a MINOR or STYLE issue when it only describes the same
+  code construct already reported as a CRITICAL or MAJOR issue.
+- MINOR and STYLE findings are allowed when they describe genuinely
+  separate problems.
+- Do not suggest stylistic alternatives only because another implementation
+  would be shorter or more Pythonic.
+- Focus on defects, likely incorrect behavior, meaningful edge cases,
+  and meaningful maintainability problems.
 """,
     output_schema=AnalysisReport,
     output_key="analysis_report",

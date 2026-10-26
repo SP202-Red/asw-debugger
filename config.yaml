@@ -1,0 +1,29 @@
+severity:
+  ruff:
+    critical:
+      - F821
+      - F822
+      - F823
+
+    minor:
+      - F401
+      - F841
+
+    tooling_errors:
+      - E902
+
+    default: MINOR
+
+  pylint:
+    major:
+      - W0102
+      - W0631
+
+    minor:
+      - W0611
+      - W0612
+
+    warning_default: MINOR
+
+analysis:
+  suppress_redundant_low_severity_llm_findings: true
