@@ -6,35 +6,20 @@ from google.genai import types
 
 from agents.analyst.agent import root_agent
 
+from validation.static_analysis import build_baseline
+
 
 APP_NAME = "asw_debugger"
 USER_ID = "aiya_test"
 
 
-ORIGINAL_CODE = """def calculate_total(items):
-    total = 0
-
-    for i in range(len(items) + 1):
-        totl += items[i]
-
-    return total
+ORIGINAL_CODE = """def is_even(number):
+    if number % 2 == 0:
+        return False
+    return True
 """
 
-
-MOCK_BASELINE = {
-    "syntax_ok": True,
-    "findings": [
-        {
-            "line": 5,
-            "symbol": "totl",
-            "severity": "CRITICAL",
-            "category": "name",
-            "source": "ruff",
-            "rule": "F821",
-            "message": "Undefined name `totl`",
-        }
-    ],
-}
+REAL_BASELINE = build_baseline(ORIGINAL_CODE)
 
 
 async def main():
@@ -48,7 +33,7 @@ async def main():
         user_id=USER_ID,
         state={
             "original_code": ORIGINAL_CODE,
-            "baseline": MOCK_BASELINE,
+            "baseline": REAL_BASELINE,
         },
     )
 
