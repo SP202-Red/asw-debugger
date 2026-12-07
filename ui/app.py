@@ -1,4 +1,9 @@
 import asyncio
+import base64
+import hashlib
+import json
+import html
+from urllib.parse import urljoin, urlsplit
 import sys
 from pathlib import Path
 
@@ -25,8 +30,7 @@ USER_ID = "web_ui_user"
 
 
 st.set_page_config(
-    page_title="Agentic Software Debugger",
-    page_icon="⚡",
+    page_title="Agentic Software Debugger & Documenter",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -56,7 +60,7 @@ st.markdown(
     }
 
 
-# CUSTOM STYLE
+    /* CUSTOM STYLE */
 
     .project-kicker {
         color: #3DD6D0;
@@ -97,14 +101,14 @@ st.markdown(
     }
 
 
-    #PIPELINE LABEL
+    /* PIPELINE LABEL */
 
     .pipeline-strip {
         display: flex;
         align-items: center;
         gap: 0.7rem;
         flex-wrap: wrap;
-        margin-bottom: 4rem;
+        margin-bottom: 1.1rem;
     }
 
     .pipeline-chip {
@@ -124,7 +128,7 @@ st.markdown(
     }
 
 
-       # SECTION LABELS
+    /* SECTION LABELS */
 
     .section-label {
         color: #3DD6D0;
@@ -143,7 +147,7 @@ st.markdown(
     }
 
 
-       # TEXT AREA
+    /* TEXT AREA */
     div[data-testid="stTextArea"] textarea {
         background-color: #0D1727 !important;
         color: #E7EDF5 !important;
@@ -165,7 +169,7 @@ st.markdown(
     }
 
 
-       #FILE UPLOADER
+    /* FILE UPLOADER */
 
     div[data-testid="stFileUploaderDropzone"] {
         background-color: #0D1727;
@@ -174,7 +178,7 @@ st.markdown(
     }
 
 
-       # BUTTONS
+    /* BUTTONS */
 
     div[data-testid="stButton"] > button[kind="primary"] {
         background: linear-gradient(
@@ -197,7 +201,7 @@ st.markdown(
     }
 
 
-   # STATUS / METRIC CARDS
+    /* STATUS / METRIC CARDS */
 
     .metric-card {
         background: #101B2D;
@@ -239,7 +243,7 @@ st.markdown(
 
 
 
-      # ISSUE BADGES
+    /* ISSUE BADGES */
 
     .badge {
         display: inline-block;
@@ -276,14 +280,14 @@ st.markdown(
     }
 
 
-       # DIVIDER
+    /* DIVIDER */
 
     hr {
         border-color: #24374E !important;
     }
 
 
-       # HIDE STREAMLIT DECORATION
+    /* HIDE STREAMLIT DECORATION */
 
     #MainMenu {
         visibility: hidden;
@@ -293,6 +297,16 @@ st.markdown(
         visibility: hidden;
     }
 
+    .team-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:12px 0 16px; }
+    .team-person { background:#111C2E; border:1px solid #31445E; border-radius:8px; padding:12px 8px; text-align:center; min-width:0; }
+    .team-person img { width:96px; height:96px; object-fit:cover; object-position:center 29%; border:1px solid #4A687D; border-radius:50%; }
+    .team-person img.david { object-position: center 85%; }
+    .team-person img.kevin { object-position: center 100%; }
+    .project-meta { text-align:center; color:#A7B8CE; font-size:.85rem; margin: 0 0 .5rem; }
+    .team-person strong { display:block; color:#F4F7FB; font-size:.85rem; overflow-wrap:anywhere; margin-top:6px; }
+    .team-person small { display:block; color:#A7B8CE; font-size:.72rem; }
+    .team-heading { color:#3DD6D0; font-size:.78rem; letter-spacing:.10em; font-weight:800; }
+    @media(max-width:760px) { .team-grid {grid-template-columns:repeat(2,minmax(0,1fr));} .main-title{font-size:2.4rem;} }
     </style>
     """,
     unsafe_allow_html=True,
@@ -387,7 +401,7 @@ async def run_debugger(source_code: str) -> dict:
             types.Part(
                 text=(
                     "Analyze the Python code from session state "
-                    "and repair it if necessary."
+                    "repair it if necessary, validate it, and generate documentation."
                 )
             )
         ],
@@ -441,12 +455,88 @@ def render_issue(issue: dict):
     st.write(issue.get("message", ""))
 
 
+# PROJECT HOMEPAGE INFORMATION
+TEAM = [('David Lawal', 'Team Lead / Documentation', 'david'), ('Aiya Bakhitzhanova', 'Developer', 'aiya'), ('Douglas Tanyanyiwa', 'Developer', 'douglas'), ('Kevin Ramirez', 'Documentation', 'kevin'), ('Jordan Jones', 'Documentation', 'jordan')]
+SITE_DIR = PROJECT_ROOT / "docs"
+
+
+def public_url(value):
+    """Accept only ordinary public HTTP(S) links."""
+    if not isinstance(value, str):
+        return ""
+    parsed = urlsplit(value)
+    return value if parsed.scheme in {"https", "http"} and parsed.netloc else ""
+
+
+def render_project_information():
+    config_path = SITE_DIR / "site-config.json"
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        config = {}
+
+    cards = []
+    for name, role, slug in TEAM:
+        photo = SITE_DIR / "assets" / "team" / f"{slug}.webp"
+        image = ""
+        if photo.is_file():
+            encoded = base64.b64encode(photo.read_bytes()).decode("ascii")
+            image = f'<img class="{slug}" src="data:image/webp;base64,{encoded}" alt="{html.escape(name)} portrait">'
+        cards.append(f'<div class="team-person">{image}<strong>{html.escape(name)}</strong><small>{html.escape(role)}</small></div>')
+
+    st.markdown(
+        '<div class="team-heading">PROJECT TEAM</div>'
+        + '<div class="team-grid">' + "".join(cards) + '</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<div class="project-meta">Kennesaw State University · CS 4850 · Section 01 · Fall 2026 · Project advisor: Sharon Perry</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown("**Project resources**")
+    pages = public_url(config.get("pages_url"))
+    github = public_url(config.get("github_url")) or "https://github.com/SP202-Red/asw-debugger"
+    video = public_url(config.get("video_url"))
+    cols = st.columns(3)
+    with cols[0]:
+        st.link_button("GitHub Repository", github, width="stretch")
+    with cols[1]:
+        if pages:
+            st.link_button("Public Project Website", pages, width="stretch")
+        else:
+            st.caption("Public project website: deployment pending")
+    with cols[2]:
+        if video:
+            st.link_button("Final Presentation", video, width="stretch")
+        else:
+            st.caption("Final presentation: link pending")
+
+    labels = {"final_report": "Final Report", "project_plan": "Project Plan", "requirements": "Requirements (SRS)", "design": "Design (SDD)", "test_plan_report": "Test Plan & Report"}
+    reports = config.get("reports", {})
+    for col, (key, label) in zip(st.columns(len(labels)), labels.items()):
+        with col:
+            value = reports.get(key, "")
+            if value:
+                path = (SITE_DIR / value).resolve()
+                if path.is_relative_to(SITE_DIR.resolve()) and path.is_file() and path.suffix.lower() == ".pdf":
+                    st.download_button(label, path.read_bytes(), file_name=path.name, mime="application/pdf", key=f"project_pdf_{key}", width="stretch")
+                elif public_url(value):
+                    st.link_button(label, value, width="stretch")
+                elif pages:
+                    st.link_button(label, urljoin(pages.rstrip("/") + "/", value), width="stretch")
+                else:
+                    st.caption(f"{label}: PDF pending")
+            else:
+                st.caption(f"{label}: PDF pending")
+    st.divider()
+
+
 # HEADER
 
 st.markdown(
     """
     <div class="project-kicker">
-        SP-202 RED / PROTOTYPE INTERFACE
+        SP-202 RED / CS 4850 / FALL 2026
     </div>
 
     <div class="main-title">
@@ -469,11 +559,15 @@ st.markdown(
         <span class="pipeline-chip">FIXER</span>
         <span class="pipeline-arrow">→</span>
         <span class="pipeline-chip">VALIDATOR</span>
+        <span class="pipeline-arrow">→</span>
+        <span class="pipeline-chip">DOCUMENTER</span>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
+
+render_project_information()
 
 # INPUT SECTION
 
@@ -494,7 +588,7 @@ uploaded_file = st.file_uploader(
 if uploaded_file is not None:
     signature = (
         uploaded_file.name,
-        uploaded_file.size,
+        hashlib.sha256(uploaded_file.getvalue()).hexdigest(),
     )
 
     if st.session_state.uploaded_signature != signature:
@@ -526,6 +620,8 @@ with button_right:
     )
 
 
+st.caption("Submitted code is sent to the Gemini API for AI analysis. Do not submit passwords, API keys, or confidential code.")
+
 source_code = st.text_area(
     "Python source code",
     key="code_input",
@@ -541,7 +637,7 @@ run_left, run_center, run_right = st.columns([3, 2, 3])
 
 with run_center:
     run_clicked = st.button(
-        "⚡  RUN DEBUGGER",
+        "RUN DEBUGGER",
         type="primary",
         width="stretch",
     )
@@ -554,7 +650,8 @@ if run_clicked:
         )
 
     else:
-        with st.spinner("Running Analyst → Fixer → Validator..."):
+        st.session_state.result_state = None
+        with st.spinner("Running analysis, repair, validation, and documentation..."):
             try:
                 result = asyncio.run(run_debugger(source_code))
 
@@ -617,6 +714,28 @@ if state is not None:
         st.session_state.last_source_code,
     )
 
+    # Documentation Agent results
+
+    documented_code = state.get(
+        "documented_code",
+        "",
+    )
+
+    documentation = state.get(
+        "documentation",
+        "",
+    )
+
+    change_summary = state.get(
+        "change_summary",
+        "",
+    )
+
+    documentation_warnings = state.get(
+        "documentation_warnings",
+        [],
+    )
+
     counts = severity_counts(issues)
 
     # SUMMARY CARDS
@@ -629,7 +748,7 @@ if state is not None:
 
     elif status == "NO_ISSUES_FOUND":
         status_class = "status-clean"
-        display_status = "CLEAN"
+        display_status = "NO REPAIR"
 
     else:
         status_class = "status-unresolved"
@@ -690,13 +809,19 @@ if state is not None:
     st.write("")
 
     # RESULT TABS
-
-    analysis_tab, original_tab, fixed_tab, history_tab = st.tabs(
+    (
+        analysis_tab,
+        original_tab,
+        fixed_tab,
+        history_tab,
+        documentation_tab,
+    ) = st.tabs(
         [
             "Analysis Issues",
             "Original Code",
             "Fixed Code",
             "Attempt History",
+            "Documentation",
         ]
     )
 
@@ -743,6 +868,26 @@ if state is not None:
     # FIXED
 
     with fixed_tab:
+        if status == "FIXED":
+            st.success(
+                "The repaired code passed the available static validation checks."
+            )
+
+            st.caption(
+                "Behavioral correctness is not guaranteed without functional testing."
+            )
+
+        elif status == "NO_ISSUES_FOUND":
+            st.info(
+                "No CRITICAL or MAJOR issues were detected. "
+                "The original code was preserved."
+            )
+
+        elif status == "UNRESOLVED":
+            st.error(
+                "This repair candidate did not pass validation. "
+                "Review it before using it."
+            )
         st.code(
             final_code,
             language="python",
@@ -751,8 +896,11 @@ if state is not None:
 
         st.download_button(
             "DOWNLOAD FINAL PYTHON FILE",
+            key="download_final_code",
             data=final_code,
-            file_name="fixed_code.py",
+            file_name=(
+                "unresolved_code.py" if status == "UNRESOLVED" else "fixed_code.py"
+            ),
             mime="text/x-python",
             width="stretch",
         )
@@ -803,9 +951,97 @@ if state is not None:
                     else:
                         st.success("Validator found no blocking issues.")
 
+    # DOCUMENTATION
+    with documentation_tab:
+        # Change summary
 
-# FOOTER
+        st.markdown("### Change Summary")
 
-st.markdown("---")
+        if change_summary:
+            st.markdown(change_summary)
+        else:
+            st.info("No change summary was generated.")
 
-st.caption("SP-202 RED  ·  CS 4850")
+        # Documentation warnings
+
+        if documentation_warnings:
+            for warning in documentation_warnings:
+                st.warning(warning)
+
+        # Unresolved code
+
+        if status == "UNRESOLVED":
+            st.error(
+                "The repair process could not validate the code. "
+                "The output should not be treated as successfully repaired."
+            )
+
+            st.info("Documentation generation is restricted for unresolved code.")
+
+        # Fixed or clean code
+
+        elif status in {"FIXED", "NO_ISSUES_FOUND"}:
+            st.divider()
+
+            st.markdown("### Documented Python Code")
+
+            if documented_code:
+                st.code(
+                    documented_code,
+                    language="python",
+                    line_numbers=True,
+                )
+
+                if not documentation_warnings:
+                    st.success(
+                        "Documentation AST verification passed. "
+                        "Program structure was preserved."
+                    )
+
+                st.download_button(
+                    "DOWNLOAD DOCUMENTED PYTHON FILE",
+                    key="download_documented_code",
+                    data=documented_code,
+                    file_name="documented_code.py",
+                    mime="text/x-python",
+                    width="stretch",
+                )
+
+            else:
+                st.info("No documented Python code was generated.")
+
+            st.divider()
+
+            # README documentation
+
+            st.markdown("### README Documentation")
+
+            if documentation:
+                with st.container(border=True):
+                    st.markdown(documentation)
+
+                st.download_button(
+                    "DOWNLOAD README.MD",
+                    key="download_readme",
+                    data=documentation,
+                    file_name="README.md",
+                    mime="text/markdown",
+                    width="stretch",
+                )
+
+            else:
+                st.info("No README documentation was generated.")
+
+        # Download change summary
+
+        if change_summary:
+            st.divider()
+
+            st.download_button(
+                "DOWNLOAD CHANGE SUMMARY",
+                key="download_change_summary",
+                data=change_summary,
+                file_name="change_summary.md",
+                mime="text/markdown",
+                width="stretch",
+            )

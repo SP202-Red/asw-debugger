@@ -1,0 +1,13 @@
+{
+  "github_url": "https://github.com/SP202-Red/asw-debugger",
+  "pages_url": "",
+  "debugger_url": "",
+  "video_url": "",
+  "reports": {
+    "final_report": "reports/final-report.pdf",
+    "project_plan": "reports/project-plan.pdf",
+    "requirements": "reports/requirements.pdf",
+    "design": "reports/design.pdf",
+    "test_plan_report": "reports/test-plan-report.pdf"
+  }
+}
